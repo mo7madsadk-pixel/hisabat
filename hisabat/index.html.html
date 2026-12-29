@@ -1,0 +1,1386 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>سجل الدفعات والحسابات</title>
+
+  <!-- خط Tajawal العربي من Google Fonts مع خط بديل للعمل بدون إنترنت -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Tajawal', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Tajawal', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      background-color: #f8fafc;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-24 selection:bg-blue-100">
+
+  <!-- الشريط العلوي (Header) -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <!-- شعار واسم التطبيق -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">سجل الدفعات والحسابات</h1>
+          <p class="text-[11px] text-slate-500 font-medium truncate">إدارة المبالغ المسلّمة والمستلمة</p>
+        </div>
+      </div>
+
+      <!-- أزرار سعر الصرف والإعدادات -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- زر سعر الصرف السريع -->
+        <button onclick="openRateModal()" title="تعديل سعر الصرف الافتراضي"
+          class="px-2.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200/80 text-emerald-800 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+          </svg>
+          <span class="text-[11px] font-extrabold whitespace-nowrap" id="header-rate-text">1$ = 15,000</span>
+        </button>
+
+        <!-- زر الإعدادات والنسخ الاحتياطي -->
+        <button onclick="openSettingsModal()" aria-label="الإعدادات والنسخ الاحتياطي"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- 1. لوحة الملخص العلوية (إجمالي الأرصدة المتبقية لكل عملة) -->
+    <section class="grid grid-cols-2 gap-3">
+      <!-- بطاقة المتبقي لك -->
+      <div class="bg-gradient-to-br from-emerald-50/90 to-white border border-emerald-200/80 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center gap-1.5 text-emerald-700 font-bold text-xs mb-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>إجمالي المتبقي لك</span>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="text-[11px] text-slate-500 font-medium">دولار</span>
+            <span id="total-owed-usd" class="text-base sm:text-lg font-extrabold text-emerald-700">$0</span>
+          </div>
+          <div class="h-px bg-emerald-100"></div>
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="text-[11px] text-slate-500 font-medium">سوري</span>
+            <span id="total-owed-syp" class="text-sm sm:text-base font-extrabold text-emerald-700">0 ل.س</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- بطاقة المتبقي عليك -->
+      <div class="bg-gradient-to-br from-blue-50/90 to-white border border-blue-200/80 rounded-2xl p-3.5 shadow-sm">
+        <div class="flex items-center gap-1.5 text-blue-700 font-bold text-xs mb-2">
+          <span class="w-2 h-2 rounded-full bg-blue-500"></span>
+          <span>إجمالي المتبقي عليك</span>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="text-[11px] text-slate-500 font-medium">دولار</span>
+            <span id="total-owe-usd" class="text-base sm:text-lg font-extrabold text-blue-700">$0</span>
+          </div>
+          <div class="h-px bg-blue-100"></div>
+          <div class="flex items-baseline justify-between gap-1">
+            <span class="text-[11px] text-slate-500 font-medium">سوري</span>
+            <span id="total-owe-syp" class="text-sm sm:text-base font-extrabold text-blue-700">0 ل.س</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. البحث والتصفية -->
+    <section class="space-y-2.5">
+      <div class="relative">
+        <input id="search-input" type="text" placeholder="ابحث عن شخص بالاسم..."
+          class="w-full bg-white border border-slate-200 rounded-2xl py-3 pr-11 pl-4 text-sm font-medium text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-sm transition" />
+        <svg class="w-5 h-5 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </div>
+
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="filter-buttons">
+        <button data-filter="all" onclick="setFilter('all')"
+          class="filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white shadow-sm">
+          الكل
+        </button>
+        <button data-filter="owed" onclick="setFilter('owed')"
+          class="filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50">
+          متبقي لك
+        </button>
+        <button data-filter="owe" onclick="setFilter('owe')"
+          class="filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-blue-700 border border-blue-200 hover:bg-blue-50">
+          متبقي عليك
+        </button>
+        <button data-filter="settled" onclick="setFilter('settled')"
+          class="filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">
+          مسوّى / خالص
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. قائمة الأشخاص -->
+    <section id="people-list" class="space-y-3"></section>
+
+    <!-- حالة القائمة الفارغة -->
+    <section id="empty-state" class="hidden py-12 text-center">
+      <div class="w-16 h-16 mx-auto mb-4 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-700 mb-1" id="empty-title">لا توجد حسابات مسجلة بعد</h3>
+      <p class="text-xs text-slate-500 max-w-xs mx-auto" id="empty-subtitle">اضغط على زر (+) في الأسفل لتسجيل أول حركة تسليم مبلغ أو استلام دفعة.</p>
+    </section>
+
+  </main>
+
+  <!-- زر عائم (+) لإضافة حركة جديدة -->
+  <button onclick="openAddTransactionModal()" aria-label="إضافة حركة جديدة"
+    class="fixed bottom-6 left-6 z-30 w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-emerald-600 text-white shadow-xl shadow-blue-600/30 hover:opacity-95 active:scale-90 transition flex items-center justify-center">
+    <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+    </svg>
+  </button>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة إضافة حركة (تسليم مبلغ / استلام دفعة) مع دعم سعر الصرف -->
+  <!-- ===================================================================== -->
+  <div id="add-tx-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-fade-in" onclick="closeAddTransactionModal()"></div>
+    <div class="absolute bottom-0 inset-x-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] overflow-y-auto animate-slide-up">
+      <div class="sticky top-0 bg-white/95 backdrop-blur px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between z-10">
+        <h2 class="text-base font-extrabold text-slate-900">إضافة حركة جديدة</h2>
+        <button onclick="closeAddTransactionModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="tx-form" onsubmit="handleSaveTransaction(event)" class="p-5 space-y-4">
+        <!-- اسم الشخص مع إكمال تلقائي -->
+        <div class="relative">
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">اسم الشخص *</label>
+          <input id="tx-person-name" type="text" required autocomplete="off" placeholder="اكتب اسماً جديداً أو اختر من القائمة..."
+            oninput="handlePersonNameInput()" onfocus="handlePersonNameInput()"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          <div id="person-autocomplete" class="hidden absolute z-20 left-0 right-0 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-40 overflow-y-auto"></div>
+        </div>
+
+        <!-- رقم الموبايل (اختياري) -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">رقم الموبايل / واتساب <span class="text-slate-400 font-normal">(اختياري - مثال: 09xxxxxxxx)</span></label>
+          <input id="tx-person-phone" type="tel" dir="ltr" placeholder="09xxxxxxxx"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-medium text-right text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+        </div>
+
+        <!-- نوع الحركة -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">نوع الحركة</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-type-given" onclick="setTxType('given')"
+              class="py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-emerald-500 bg-emerald-50 text-emerald-700">
+              <span>تسليم مبلغ</span>
+              <span class="text-[10px] font-medium opacity-80">أعطيته (يُضاف لك)</span>
+            </button>
+            <button type="button" id="btn-type-received" onclick="setTxType('received')"
+              class="py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-slate-200 bg-white text-slate-600">
+              <span>استلام دفعة</span>
+              <span class="text-[10px] font-medium opacity-80">أرجع لي (يُخصم من الحساب)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- العملة الفعلية التي تم تسليمها أو استلامها -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">العملة الفعلية للحركة</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-curr-usd" onclick="setTxCurrency('USD')"
+              class="py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-blue-600 bg-blue-50 text-blue-700">
+              دولار ($)
+            </button>
+            <button type="button" id="btn-curr-syp" onclick="setTxCurrency('SYP')"
+              class="py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-slate-200 bg-white text-slate-600">
+              ليرة سورية (ل.س)
+            </button>
+          </div>
+        </div>
+
+        <!-- المبلغ الفعلي -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">المبلغ *</label>
+          <input id="tx-amount" type="number" step="any" min="0.01" inputmode="decimal" required placeholder="0"
+            oninput="updateConversionUI()"
+            class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-lg font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          <div id="tx-amount-preview" class="mt-1.5 text-xs font-bold text-blue-600 min-h-[1rem]"></div>
+        </div>
+
+        <!-- خيار التحويل الذكي إلى العملة المقابلة -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+          <label class="flex items-center gap-3 cursor-pointer select-none">
+            <input id="tx-convert-toggle" type="checkbox" onchange="updateConversionUI()"
+              class="w-5 h-5 rounded-md border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer" />
+            <div class="flex-1">
+              <div id="tx-convert-label" class="text-xs font-extrabold text-slate-800">تسوية على حساب الليرة السورية (ل.س)</div>
+              <div class="text-[11px] text-slate-500">احتساب المبلغ على رصيد العملة المقابلة بسعر الصرف</div>
+            </div>
+          </label>
+
+          <!-- حقل سعر الصرف وصندوق المعاينة الفورية -->
+          <div id="tx-conversion-box" class="hidden pt-2 border-t border-slate-200/80 space-y-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">سعر الصرف (قيمة 1$ بالليرة السورية)</label>
+              <input id="tx-exchange-rate" type="number" step="any" min="1" inputmode="decimal"
+                oninput="updateConversionUI()"
+                class="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+            </div>
+            <!-- معاينة النتيجة المحسوبة -->
+            <div id="tx-conversion-preview" class="rounded-xl bg-emerald-50 border border-emerald-200/80 px-3.5 py-2.5 text-xs font-bold text-emerald-800 leading-relaxed">
+              أدخل المبلغ وسعر الصرف لمعاينة النتيجة
+            </div>
+          </div>
+        </div>
+
+        <!-- التاريخ والملاحظة -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">التاريخ</label>
+            <input id="tx-date" type="date" required
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">ملاحظة <span class="text-slate-400 font-normal">(اختياري)</span></label>
+            <input id="tx-note" type="text" placeholder="دفعة أولى، حوالة، ..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500" />
+          </div>
+        </div>
+
+        <!-- زر الحفظ -->
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-emerald-600 hover:opacity-95 active:scale-[0.98] text-white font-extrabold text-sm shadow-lg shadow-blue-600/20 transition">
+          حفظ الحركة
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة تفاصيل الحساب وسجل الحركات -->
+  <!-- ===================================================================== -->
+  <div id="statement-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-fade-in" onclick="closeStatementModal()"></div>
+    <div class="absolute bottom-0 inset-x-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col animate-slide-up">
+      
+      <!-- الرأس -->
+      <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="stmt-avatar" class="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 font-extrabold flex items-center justify-center shrink-0">أ</div>
+          <div class="min-w-0">
+            <h2 id="stmt-name" class="text-base font-extrabold text-slate-900 truncate">اسم الشخص</h2>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span id="stmt-phone-display" class="text-xs text-slate-500">لا يوجد رقم</span>
+              <button onclick="openEditPhonePrompt()" class="text-[11px] font-bold text-blue-600 hover:underline">تعديل الرقم</button>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="confirmDeleteCurrentPerson()" title="حذف الحساب" class="p-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </button>
+          <button onclick="closeStatementModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- المحتوى -->
+      <div class="p-5 overflow-y-auto space-y-4 flex-1">
+        <!-- ملخص الأرصدة -->
+        <div class="grid grid-cols-2 gap-3">
+          <div id="stmt-usd-box" class="rounded-2xl p-3 border bg-slate-50 border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500 mb-1">الرصيد بالدولار ($)</div>
+            <div id="stmt-usd-val" class="text-base font-extrabold text-slate-800">$0</div>
+            <div id="stmt-usd-label" class="text-[11px] font-bold mt-0.5 text-slate-500">مسوّى / خالص</div>
+          </div>
+          <div id="stmt-syp-box" class="rounded-2xl p-3 border bg-slate-50 border-slate-200">
+            <div class="text-[11px] font-bold text-slate-500 mb-1">الرصيد بالليرة (ل.س)</div>
+            <div id="stmt-syp-val" class="text-base font-extrabold text-slate-800">0 ل.س</div>
+            <div id="stmt-syp-label" class="text-[11px] font-bold mt-0.5 text-slate-500">مسوّى / خالص</div>
+          </div>
+        </div>
+
+        <!-- أزرار الإجراءات -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="shareCurrentStatementWhatsApp()"
+            class="py-2.5 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <svg class="w-4 h-4 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+            </svg>
+            <span>واتساب</span>
+          </button>
+          <button onclick="copyCurrentStatement()"
+            class="py-2.5 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span>نسخ الكشف</span>
+          </button>
+          <button onclick="addTxForCurrentPerson()"
+            class="py-2.5 px-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm transition">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>إضافة حركة</span>
+          </button>
+        </div>
+
+        <!-- سجل الحركات -->
+        <div>
+          <h3 class="text-xs font-extrabold text-slate-500 mb-2.5">سجل الحركات (الأحدث أولاً)</h3>
+          <div id="stmt-tx-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة تعديل سعر الصرف الافتراضي -->
+  <!-- ===================================================================== -->
+  <div id="rate-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeRateModal()"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-fade-in">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">سعر الصرف الحالي</h3>
+        <button onclick="closeRateModal()" class="p-1.5 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed">
+        أدخل قيمة 1 دولار أمريكي بالليرة السورية ليتم حفظه كسعر افتراضي عند التحويل بين العملات.
+      </p>
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">قيمة 1$ بالليرة السورية (ل.س)</label>
+        <input id="default-rate-input" type="number" step="any" min="1" inputmode="decimal" placeholder="15000"
+          class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-lg font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="saveDefaultRate()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700 transition">حفظ السعر</button>
+        <button onclick="closeRateModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة الإعدادات والنسخ الاحتياطي -->
+  <!-- ===================================================================== -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs animate-fade-in" onclick="closeSettingsModal()"></div>
+    <div class="absolute bottom-0 inset-x-0 sm:inset-auto sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 w-full sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl p-5 space-y-4 animate-slide-up">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h2 class="text-base font-extrabold text-slate-900">النسخ الاحتياطي والإعدادات</h2>
+        <button onclick="closeSettingsModal()" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-600 leading-relaxed">
+        تُحفظ جميع الحسابات والحركات وسعر الصرف تلقائياً على جهازك فقط. يمكنك تصدير نسخة احتياطية والاحتفاظ بها في أي وقت.
+      </p>
+
+      <div class="space-y-2.5">
+        <button onclick="exportBackupJSON()"
+          class="w-full py-3 px-4 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-sm flex items-center justify-between transition">
+          <span>تصدير نسخة احتياطية (JSON)</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+        </button>
+
+        <label class="w-full py-3 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-bold text-sm flex items-center justify-between cursor-pointer transition">
+          <span>استيراد نسخة احتياطية (JSON)</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <input type="file" id="import-file-input" accept=".json,application/json" class="hidden" onchange="handleImportBackup(event)" />
+        </label>
+
+        <button onclick="confirmClearAllData()"
+          class="w-full py-3 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-sm flex items-center justify-between transition">
+          <span>مسح جميع البيانات</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة تعديل رقم الهاتف -->
+  <!-- ===================================================================== -->
+  <div id="edit-phone-modal" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeEditPhoneModal()"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-fade-in">
+      <h3 class="text-base font-extrabold text-slate-900">تعديل رقم الموبايل / واتساب</h3>
+      <input id="edit-phone-input" type="tel" dir="ltr" placeholder="09xxxxxxxx"
+        class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-bold text-right text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="saveEditedPhone()" class="py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">حفظ</button>
+        <button onclick="closeEditPhoneModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- نافذة التأكيد المخصصة (بدلاً من confirm) -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4">
+    <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs" onclick="closeConfirmModal()"></div>
+    <div class="relative bg-white rounded-3xl shadow-2xl w-full max-w-sm p-5 space-y-4 animate-fade-in">
+      <h3 id="confirm-title" class="text-base font-extrabold text-slate-900">تأكيد الإجراء</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="confirm-ok-btn" class="py-2.5 rounded-xl bg-rose-600 text-white text-sm font-bold hover:bg-rose-700">تأكيد</button>
+        <button onclick="closeConfirmModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- إشعار Toast عائم -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[80] hidden px-5 py-3 rounded-2xl bg-slate-900 text-white text-xs font-bold shadow-xl transition-all"></div>
+
+  <!-- ===================================================================== -->
+  <!-- المنطق البرمجي للتطبيق (JavaScript) -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'sijil_dafat_v1';
+
+    let state = {
+      exchangeRate: 15000, // سعر الصرف الافتراضي (1 دولار بالليرة السورية)
+      people: [],          // { id, name, phone, createdAt }
+      transactions: []     // { id, personId, type: 'given'|'received', currency: 'USD'|'SYP', amount, isConverted, paidCurrency, paidAmount, exchangeRate, date, note, createdAt }
+    };
+
+    let currentFilter = 'all';
+    let currentSearch = '';
+    let currentStatementPersonId = null;
+    let txType = 'given';   // 'given' (تسليم مبلغ) | 'received' (استلام دفعة)
+    let txCurrency = 'USD'; // العملة الفعلية المدخلة: 'USD' | 'SYP'
+    let confirmCallback = null;
+
+    // ---------------------------------------------------------------------
+    // تهيئة التطبيق وتحميل البيانات
+    // ---------------------------------------------------------------------
+    function initApp() {
+      loadData();
+      document.getElementById('search-input').addEventListener('input', (e) => {
+        currentSearch = e.target.value.trim().toLowerCase();
+        renderAll();
+      });
+
+      document.addEventListener('click', (e) => {
+        const ac = document.getElementById('person-autocomplete');
+        const input = document.getElementById('tx-person-name');
+        if (ac && !ac.contains(e.target) && e.target !== input) {
+          ac.classList.add('hidden');
+        }
+      });
+
+      renderAll();
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('daftar_duyun_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.people) && Array.isArray(parsed.transactions)) {
+            state.people = parsed.people;
+            state.transactions = parsed.transactions;
+            state.exchangeRate = Number(parsed.exchangeRate) > 0 ? Number(parsed.exchangeRate) : 15000;
+          }
+        }
+      } catch (err) {
+        console.error('خطأ في قراءة البيانات:', err);
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('تعذر حفظ البيانات محلياً');
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // دوال التنسيق والحساب
+    // ---------------------------------------------------------------------
+    function generateId() {
+      return Date.now().toString(36) + Math.random().toString(36).substring(2, 7);
+    }
+
+    function getTodayDateStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatNumber(num, forceTwoDecimals = false) {
+      const absVal = Math.abs(Number(num) || 0);
+      const hasDecimals = absVal % 1 !== 0;
+      return absVal.toLocaleString('en-US', {
+        minimumFractionDigits: forceTwoDecimals ? 2 : (hasDecimals ? 2 : 0),
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatMoney(amount, currency) {
+      const formatted = formatNumber(amount);
+      return currency === 'USD' ? `$${formatted}` : `${formatted} ل.س`;
+    }
+
+    function getPersonSummary(personId) {
+      const txs = state.transactions.filter(t => t.personId === personId);
+      let netUSD = 0;
+      let netSYP = 0;
+      let lastDate = '';
+
+      txs.forEach(t => {
+        const sign = t.type === 'given' ? 1 : -1;
+        if (t.currency === 'USD') netUSD += sign * Number(t.amount);
+        else netSYP += sign * Number(t.amount);
+
+        if (!lastDate || t.date > lastDate) lastDate = t.date;
+      });
+
+      netUSD = Math.round(netUSD * 100) / 100;
+      netSYP = Math.round(netSYP * 100) / 100;
+
+      return { netUSD, netSYP, lastDate, txCount: txs.length };
+    }
+
+    // ---------------------------------------------------------------------
+    // عرض وتحديث الواجهة الرئيسية
+    // ---------------------------------------------------------------------
+    function renderAll() {
+      document.getElementById('header-rate-text').textContent = `1$ = ${formatNumber(state.exchangeRate)}`;
+      renderDashboard();
+      renderPeopleList();
+      if (currentStatementPersonId) {
+        renderStatementModal(currentStatementPersonId);
+      }
+    }
+
+    function renderDashboard() {
+      let totalOwedUSD = 0;
+      let totalOwedSYP = 0;
+      let totalOweUSD = 0;
+      let totalOweSYP = 0;
+
+      state.people.forEach(p => {
+        const { netUSD, netSYP } = getPersonSummary(p.id);
+        if (netUSD > 0) totalOwedUSD += netUSD;
+        else if (netUSD < 0) totalOweUSD += Math.abs(netUSD);
+
+        if (netSYP > 0) totalOwedSYP += netSYP;
+        else if (netSYP < 0) totalOweSYP += Math.abs(netSYP);
+      });
+
+      document.getElementById('total-owed-usd').textContent = formatMoney(totalOwedUSD, 'USD');
+      document.getElementById('total-owed-syp').textContent = formatMoney(totalOwedSYP, 'SYP');
+      document.getElementById('total-owe-usd').textContent = formatMoney(totalOweUSD, 'USD');
+      document.getElementById('total-owe-syp').textContent = formatMoney(totalOweSYP, 'SYP');
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const f = btn.getAttribute('data-filter');
+        if (f === filter) {
+          btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-slate-900 text-white shadow-sm';
+        } else {
+          if (f === 'owed') btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50';
+          else if (f === 'owe') btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-blue-700 border border-blue-200 hover:bg-blue-50';
+          else btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50';
+        }
+      });
+      renderPeopleList();
+    }
+
+    function renderPeopleList() {
+      const container = document.getElementById('people-list');
+      const emptyEl = document.getElementById('empty-state');
+
+      let items = state.people.map(p => ({ ...p, ...getPersonSummary(p.id) }));
+
+      if (currentSearch) {
+        items = items.filter(p => p.name.toLowerCase().includes(currentSearch));
+      }
+
+      if (currentFilter === 'owed') {
+        items = items.filter(p => p.netUSD > 0 || p.netSYP > 0);
+      } else if (currentFilter === 'owe') {
+        items = items.filter(p => p.netUSD < 0 || p.netSYP < 0);
+      } else if (currentFilter === 'settled') {
+        items = items.filter(p => p.netUSD === 0 && p.netSYP === 0);
+      }
+
+      items.sort((a, b) => (b.lastDate || '').localeCompare(a.lastDate || '') || b.createdAt - a.createdAt);
+
+      if (items.length === 0) {
+        container.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+        document.getElementById('empty-title').textContent = state.people.length === 0 ? 'لا توجد حسابات مسجلة بعد' : 'لا توجد نتائج مطابقة';
+        document.getElementById('empty-subtitle').textContent = state.people.length === 0
+          ? 'اضغط على زر (+) في الأسفل لتسجيل أول حركة تسليم مبلغ أو استلام دفعة.'
+          : 'جرّب البحث باسم آخر أو تغيير خيار التصفية.';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      container.innerHTML = items.map(p => {
+        const isFullySettled = p.netUSD === 0 && p.netSYP === 0;
+        const initial = p.name.trim().charAt(0) || '؟';
+
+        return `
+          <div class="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm hover:shadow-md transition">
+            <div class="flex items-start justify-between gap-3 cursor-pointer" onclick="openStatementModal('${p.id}')">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-700 font-extrabold text-base flex items-center justify-center shrink-0">
+                  ${escapeHtml(initial)}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <h3 class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(p.name)}</h3>
+                    ${isFullySettled ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">الحساب مسوّى / خالص</span>` : ''}
+                  </div>
+                  <p class="text-[11px] text-slate-400 font-medium mt-0.5">
+                    ${p.lastDate ? `آخر حركة: ${p.lastDate}` : 'لا توجد حركات'}
+                  </p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-blue-600 shrink-0 mt-1">التفاصيل ←</span>
+            </div>
+
+            <!-- الأرصدة المتبقية -->
+            <div class="grid grid-cols-2 gap-2 mt-3.5 pt-3 border-t border-slate-100">
+              ${buildBalanceBadge(p.netUSD, 'USD')}
+              ${buildBalanceBadge(p.netSYP, 'SYP')}
+            </div>
+
+            <!-- أزرار سريعة -->
+            <div class="flex items-center gap-2 mt-3">
+              <button onclick="openAddTransactionModal('${p.id}')"
+                class="flex-1 py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 active:scale-95 text-blue-700 text-xs font-bold transition flex items-center justify-center gap-1">
+                <span>+ إضافة حركة</span>
+              </button>
+              <button onclick="shareStatementWhatsApp('${p.id}')"
+                class="py-2 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 text-emerald-700 text-xs font-bold transition flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
+                </svg>
+                <span>واتساب</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buildBalanceBadge(net, currency) {
+      let bg = 'bg-slate-50 border-slate-200/80 text-slate-500';
+      let statusText = 'مسوّى';
+      if (net > 0) {
+        bg = 'bg-emerald-50/80 border-emerald-200/80 text-emerald-700';
+        statusText = 'متبقي لك';
+      } else if (net < 0) {
+        bg = 'bg-blue-50/80 border-blue-200/80 text-blue-700';
+        statusText = 'متبقي عليك';
+      }
+
+      return `
+        <div class="rounded-xl px-3 py-2 border ${bg}">
+          <div class="flex items-center justify-between text-[10px] font-bold opacity-85 mb-0.5">
+            <span>${currency === 'USD' ? 'دولار ($)' : 'سوري (ل.س)'}</span>
+            <span>${statusText}</span>
+          </div>
+          <div class="text-sm font-extrabold truncate">${formatMoney(net, currency)}</div>
+        </div>
+      `;
+    }
+
+    // ---------------------------------------------------------------------
+    // نافذة سعر الصرف الافتراضي
+    // ---------------------------------------------------------------------
+    function openRateModal() {
+      document.getElementById('default-rate-input').value = state.exchangeRate;
+      document.getElementById('rate-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('default-rate-input').focus(), 100);
+    }
+
+    function closeRateModal() {
+      document.getElementById('rate-modal').classList.add('hidden');
+    }
+
+    function saveDefaultRate() {
+      const val = parseFloat(document.getElementById('default-rate-input').value);
+      if (isNaN(val) || val <= 0) {
+        showToast('يرجى إدخال سعر صرف صحيح');
+        return;
+      }
+      state.exchangeRate = val;
+      saveData();
+      closeRateModal();
+      renderAll();
+      showToast(`تم تحديث سعر الصرف إلى ${formatNumber(val)} ل.س`);
+    }
+
+    // ---------------------------------------------------------------------
+    // نافذة إضافة حركة جديدة مع التحويل الذكي
+    // ---------------------------------------------------------------------
+    function openAddTransactionModal(preselectedPersonId = null) {
+      const modal = document.getElementById('add-tx-modal');
+      const nameInput = document.getElementById('tx-person-name');
+      const phoneInput = document.getElementById('tx-person-phone');
+      const amountInput = document.getElementById('tx-amount');
+      const noteInput = document.getElementById('tx-note');
+      const dateInput = document.getElementById('tx-date');
+      const convertToggle = document.getElementById('tx-convert-toggle');
+      const rateInput = document.getElementById('tx-exchange-rate');
+
+      amountInput.value = '';
+      noteInput.value = '';
+      dateInput.value = getTodayDateStr();
+      convertToggle.checked = false;
+      rateInput.value = state.exchangeRate;
+      document.getElementById('person-autocomplete').classList.add('hidden');
+
+      if (preselectedPersonId) {
+        const person = state.people.find(p => p.id === preselectedPersonId);
+        if (person) {
+          nameInput.value = person.name;
+          phoneInput.value = person.phone || '';
+        }
+      } else {
+        nameInput.value = '';
+        phoneInput.value = '';
+      }
+
+      setTxType('given');
+      setTxCurrency('USD');
+      updateConversionUI();
+
+      modal.classList.remove('hidden');
+      setTimeout(() => {
+        if (preselectedPersonId) amountInput.focus();
+        else nameInput.focus();
+      }, 150);
+    }
+
+    function closeAddTransactionModal() {
+      document.getElementById('add-tx-modal').classList.add('hidden');
+    }
+
+    function setTxType(type) {
+      txType = type;
+      const btnGiven = document.getElementById('btn-type-given');
+      const btnReceived = document.getElementById('btn-type-received');
+
+      if (type === 'given') {
+        btnGiven.className = 'py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-emerald-500 bg-emerald-50 text-emerald-700';
+        btnReceived.className = 'py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-slate-200 bg-white text-slate-600';
+      } else {
+        btnReceived.className = 'py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-blue-500 bg-blue-50 text-blue-700';
+        btnGiven.className = 'py-3 px-3 rounded-xl border-2 text-xs font-extrabold transition flex flex-col items-center gap-1 border-slate-200 bg-white text-slate-600';
+      }
+    }
+
+    function setTxCurrency(curr) {
+      txCurrency = curr;
+      const btnUsd = document.getElementById('btn-curr-usd');
+      const btnSyp = document.getElementById('btn-curr-syp');
+
+      if (curr === 'USD') {
+        btnUsd.className = 'py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-blue-600 bg-blue-50 text-blue-700';
+        btnSyp.className = 'py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-slate-200 bg-white text-slate-600';
+      } else {
+        btnSyp.className = 'py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-blue-600 bg-blue-50 text-blue-700';
+        btnUsd.className = 'py-2.5 px-3 rounded-xl border-2 text-sm font-extrabold transition border-slate-200 bg-white text-slate-600';
+      }
+      updateConversionUI();
+    }
+
+    // تحديث نص خيار التحويل ومعاينة المبلغ والنتيجة المحسوبة فورياً
+    function updateConversionUI() {
+      const amount = parseFloat(document.getElementById('tx-amount').value);
+      const previewEl = document.getElementById('tx-amount-preview');
+      const convertLabel = document.getElementById('tx-convert-label');
+      const convertToggle = document.getElementById('tx-convert-toggle');
+      const convBox = document.getElementById('tx-conversion-box');
+      const convPreview = document.getElementById('tx-conversion-preview');
+      const rate = parseFloat(document.getElementById('tx-exchange-rate').value);
+
+      // معاينة المبلغ الفعلي بالفواصل
+      if (!isNaN(amount) && amount > 0) {
+        previewEl.textContent = `المبلغ الفعلي: ${formatMoney(amount, txCurrency)}`;
+      } else {
+        previewEl.textContent = '';
+      }
+
+      // تحديث نص خيار التسوية على العملة المقابلة
+      convertLabel.textContent = txCurrency === 'SYP'
+        ? 'تسوية على حساب الدولار ($)'
+        : 'تسوية على حساب الليرة السورية (ل.س)';
+
+      if (convertToggle.checked) {
+        convBox.classList.remove('hidden');
+        if (!isNaN(amount) && amount > 0 && !isNaN(rate) && rate > 0) {
+          if (txCurrency === 'SYP') {
+            const convertedUSD = Math.round((amount / rate) * 100) / 100;
+            convPreview.innerHTML = `
+              <div>سيُحتسب على حساب الدولار: <span class="text-sm font-extrabold">$${formatNumber(convertedUSD, true)}</span></div>
+              <div class="text-[11px] opacity-80 mt-0.5">${formatNumber(amount)} ل.س ÷ ${formatNumber(rate)} = ${formatNumber(convertedUSD, true)} $</div>
+            `;
+          } else {
+            const convertedSYP = Math.round(amount * rate);
+            convPreview.innerHTML = `
+              <div>سيُحتسب على حساب الليرة: <span class="text-sm font-extrabold">${formatNumber(convertedSYP)} ل.س</span></div>
+              <div class="text-[11px] opacity-80 mt-0.5">${formatNumber(amount)} $ × ${formatNumber(rate)} = ${formatNumber(convertedSYP)} ل.س</div>
+            `;
+          }
+        } else {
+          convPreview.textContent = 'أدخل المبلغ وسعر الصرف لمعاينة النتيجة المحسوبة';
+        }
+      } else {
+        convBox.classList.add('hidden');
+      }
+    }
+
+    function handlePersonNameInput() {
+      const input = document.getElementById('tx-person-name');
+      const ac = document.getElementById('person-autocomplete');
+      const val = input.value.trim().toLowerCase();
+
+      const matches = state.people.filter(p => p.name.toLowerCase().includes(val));
+      if (matches.length === 0) {
+        ac.classList.add('hidden');
+        return;
+      }
+
+      ac.innerHTML = matches.map(p => `
+        <button type="button" onclick="selectAutocompletePerson('${p.id}')"
+          class="w-full text-right px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-blue-50 flex items-center justify-between border-b border-slate-100 last:border-0">
+          <span>${escapeHtml(p.name)}</span>
+          <span class="text-[11px] text-slate-400 font-normal">${p.phone ? escapeHtml(p.phone) : ''}</span>
+        </button>
+      `).join('');
+      ac.classList.remove('hidden');
+    }
+
+    function selectAutocompletePerson(personId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      document.getElementById('tx-person-name').value = person.name;
+      document.getElementById('tx-person-phone').value = person.phone || '';
+      document.getElementById('person-autocomplete').classList.add('hidden');
+    }
+
+    function handleSaveTransaction(e) {
+      e.preventDefault();
+      const name = document.getElementById('tx-person-name').value.trim();
+      const phone = document.getElementById('tx-person-phone').value.trim();
+      const paidAmount = parseFloat(document.getElementById('tx-amount').value);
+      const date = document.getElementById('tx-date').value || getTodayDateStr();
+      const note = document.getElementById('tx-note').value.trim();
+      const isConverted = document.getElementById('tx-convert-toggle').checked;
+      const rate = parseFloat(document.getElementById('tx-exchange-rate').value);
+
+      if (!name || isNaN(paidAmount) || paidAmount <= 0) {
+        showToast('يرجى إدخال الاسم والمبلغ بشكل صحيح');
+        return;
+      }
+
+      let targetCurrency = txCurrency;
+      let targetAmount = paidAmount;
+
+      if (isConverted) {
+        if (isNaN(rate) || rate <= 0) {
+          showToast('يرجى إدخال سعر صرف صحيح');
+          return;
+        }
+        if (txCurrency === 'SYP') {
+          targetCurrency = 'USD';
+          targetAmount = Math.round((paidAmount / rate) * 100) / 100;
+        } else {
+          targetCurrency = 'SYP';
+          targetAmount = Math.round(paidAmount * rate);
+        }
+      }
+
+      let person = state.people.find(p => p.name.trim().toLowerCase() === name.toLowerCase());
+      if (!person) {
+        person = {
+          id: generateId(),
+          name,
+          phone,
+          createdAt: Date.now()
+        };
+        state.people.push(person);
+      } else if (phone && phone !== person.phone) {
+        person.phone = phone;
+      }
+
+      state.transactions.push({
+        id: generateId(),
+        personId: person.id,
+        type: txType,
+        currency: targetCurrency,
+        amount: targetAmount,
+        isConverted,
+        paidCurrency: txCurrency,
+        paidAmount,
+        exchangeRate: isConverted ? rate : null,
+        date,
+        note,
+        createdAt: Date.now()
+      });
+
+      saveData();
+      closeAddTransactionModal();
+      renderAll();
+      showToast('تم حفظ الحركة بنجاح');
+    }
+
+    // ---------------------------------------------------------------------
+    // نافذة تفاصيل الحساب وسجل الحركات
+    // ---------------------------------------------------------------------
+    function openStatementModal(personId) {
+      currentStatementPersonId = personId;
+      renderStatementModal(personId);
+      document.getElementById('statement-modal').classList.remove('hidden');
+    }
+
+    function closeStatementModal() {
+      currentStatementPersonId = null;
+      document.getElementById('statement-modal').classList.add('hidden');
+    }
+
+    function renderStatementModal(personId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) {
+        closeStatementModal();
+        return;
+      }
+
+      const { netUSD, netSYP } = getPersonSummary(personId);
+
+      document.getElementById('stmt-avatar').textContent = person.name.trim().charAt(0) || '؟';
+      document.getElementById('stmt-name').textContent = person.name;
+      document.getElementById('stmt-phone-display').textContent = person.phone ? person.phone : 'لا يوجد رقم موبايل';
+
+      updateStatementBox('stmt-usd', netUSD, 'USD');
+      updateStatementBox('stmt-syp', netSYP, 'SYP');
+
+      const txs = state.transactions
+        .filter(t => t.personId === personId)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+
+      const listEl = document.getElementById('stmt-tx-list');
+      if (txs.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">لا توجد حركات مسجلة لهذا الحساب.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = txs.map(t => {
+        const isGiven = t.type === 'given';
+        const colorClass = isGiven
+          ? 'text-emerald-700 bg-emerald-50 border-emerald-200/70'
+          : 'text-blue-700 bg-blue-50 border-blue-200/70';
+        const typeLabel = isGiven ? 'تسليم مبلغ' : 'استلام دفعة';
+
+        // تفاصيل التحويل إن وجدت
+        const convDetails = t.isConverted
+          ? `<div class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-lg px-2 py-1 mt-1.5 inline-block font-bold">
+               دُفعت ${formatMoney(t.paidAmount, t.paidCurrency)} بسعر صرف ${formatNumber(t.exchangeRate)}
+             </div>`
+          : '';
+
+        return `
+          <div class="flex items-start justify-between gap-3 p-3.5 rounded-2xl border border-slate-100 bg-slate-50/70">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg border ${colorClass}">${typeLabel}</span>
+                <span class="text-[11px] text-slate-400 font-medium">${t.date}</span>
+              </div>
+              <div class="text-sm font-extrabold text-slate-900 mt-1.5">${formatMoney(t.amount, t.currency)}</div>
+              ${convDetails}
+              ${t.note ? `<p class="text-xs text-slate-500 mt-1 break-words">${escapeHtml(t.note)}</p>` : ''}
+            </div>
+            <button onclick="confirmDeleteTransaction('${t.id}')" title="حذف الحركة"
+              class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function updateStatementBox(prefix, net, currency) {
+      const box = document.getElementById(`${prefix}-box`);
+      const val = document.getElementById(`${prefix}-val`);
+      const label = document.getElementById(`${prefix}-label`);
+
+      val.textContent = formatMoney(net, currency);
+
+      if (net > 0) {
+        box.className = 'rounded-2xl p-3 border bg-emerald-50 border-emerald-200';
+        val.className = 'text-base font-extrabold text-emerald-700';
+        label.className = 'text-[11px] font-bold mt-0.5 text-emerald-600';
+        label.textContent = 'متبقي لك';
+      } else if (net < 0) {
+        box.className = 'rounded-2xl p-3 border bg-blue-50 border-blue-200';
+        val.className = 'text-base font-extrabold text-blue-700';
+        label.className = 'text-[11px] font-bold mt-0.5 text-blue-600';
+        label.textContent = 'متبقي عليك';
+      } else {
+        box.className = 'rounded-2xl p-3 border bg-slate-50 border-slate-200';
+        val.className = 'text-base font-extrabold text-slate-600';
+        label.className = 'text-[11px] font-bold mt-0.5 text-emerald-600';
+        label.textContent = 'مسوّى / خالص';
+      }
+    }
+
+    function addTxForCurrentPerson() {
+      if (currentStatementPersonId) openAddTransactionModal(currentStatementPersonId);
+    }
+
+    function openEditPhonePrompt() {
+      const person = state.people.find(p => p.id === currentStatementPersonId);
+      if (!person) return;
+      document.getElementById('edit-phone-input').value = person.phone || '';
+      document.getElementById('edit-phone-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('edit-phone-input').focus(), 100);
+    }
+
+    function closeEditPhoneModal() {
+      document.getElementById('edit-phone-modal').classList.add('hidden');
+    }
+
+    function saveEditedPhone() {
+      const person = state.people.find(p => p.id === currentStatementPersonId);
+      if (!person) return;
+      person.phone = document.getElementById('edit-phone-input').value.trim();
+      saveData();
+      closeEditPhoneModal();
+      renderAll();
+      showToast('تم تحديث رقم الموبايل');
+    }
+
+    function confirmDeleteTransaction(txId) {
+      openConfirmModal(
+        'حذف الحركة',
+        'هل أنت متأكد من حذف هذه الحركة؟ سيتم تحديث الرصيد المتبقي تلقائياً.',
+        () => {
+          state.transactions = state.transactions.filter(t => t.id !== txId);
+          saveData();
+          renderAll();
+          showToast('تم حذف الحركة');
+        }
+      );
+    }
+
+    function confirmDeleteCurrentPerson() {
+      const person = state.people.find(p => p.id === currentStatementPersonId);
+      if (!person) return;
+      openConfirmModal(
+        'حذف الحساب بالكامل',
+        `هل أنت متأكد من حذف حساب "${person.name}" وجميع حركاته المسجلة؟`,
+        () => {
+          state.people = state.people.filter(p => p.id !== person.id);
+          state.transactions = state.transactions.filter(t => t.personId !== person.id);
+          saveData();
+          closeStatementModal();
+          renderAll();
+          showToast('تم حذف الحساب بنجاح');
+        }
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // صياغة كشف الحساب المهذب ومشاركته على واتساب
+    // ---------------------------------------------------------------------
+    function generateStatementText(personId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return '';
+
+      const { netUSD, netSYP } = getPersonSummary(personId);
+      const txs = state.transactions
+        .filter(t => t.personId === personId)
+        .sort((a, b) => a.date.localeCompare(b.date) || a.createdAt - b.createdAt);
+
+      let lines = [];
+      lines.push(`*ملخص الحساب والدفعات - ${person.name}*`);
+      lines.push(`التاريخ: ${getTodayDateStr()}`);
+      lines.push(`-----------------------`);
+
+      if (txs.length === 0) {
+        lines.push(`لا توجد حركات مسجلة.`);
+      } else {
+        txs.forEach(t => {
+          const typeText = t.type === 'given' ? 'تسليم مبلغ' : 'استلام دفعة';
+          const convPart = t.isConverted
+            ? ` — دُفعت ${formatMoney(t.paidAmount, t.paidCurrency)} بسعر صرف ${formatNumber(t.exchangeRate)}`
+            : '';
+          const notePart = t.note ? ` (${t.note})` : '';
+          lines.push(`• ${t.date} | ${typeText}: ${formatMoney(t.amount, t.currency)}${convPart}${notePart}`);
+        });
+      }
+
+      lines.push(`-----------------------`);
+      lines.push(`*الرصيد المتبقي النهائي:*`);
+
+      if (netUSD === 0 && netSYP === 0) {
+        lines.push(`الحساب مسوّى / خالص بالكامل.`);
+      } else {
+        const usdText = netUSD > 0 ? `المتبقي (دولار): ${formatMoney(netUSD, 'USD')}` :
+                        netUSD < 0 ? `رصيد لصالحك (دولار): ${formatMoney(netUSD, 'USD')}` :
+                        `الدولار: مسوّى ($0)`;
+
+        const sypText = netSYP > 0 ? `المتبقي (ليرة سورية): ${formatMoney(netSYP, 'SYP')}` :
+                        netSYP < 0 ? `رصيد لصالحك (ليرة سورية): ${formatMoney(netSYP, 'SYP')}` :
+                        `الليرة السورية: مسوّى (0 ل.س)`;
+
+        lines.push(`- ${usdText}`);
+        lines.push(`- ${sypText}`);
+      }
+
+      return lines.join('\n');
+    }
+
+    function formatWhatsAppPhone(phone) {
+      if (!phone) return '';
+      let clean = phone.replace(/[^\d+]/g, '');
+      if (clean.startsWith('+')) clean = clean.substring(1);
+      if (clean.startsWith('00')) clean = clean.substring(2);
+      if (clean.startsWith('09') && clean.length === 10) {
+        clean = '963' + clean.substring(1);
+      }
+      return clean;
+    }
+
+    function shareStatementWhatsApp(personId) {
+      const person = state.people.find(p => p.id === personId);
+      if (!person) return;
+      const text = generateStatementText(personId);
+      const encoded = encodeURIComponent(text);
+      const cleanPhone = formatWhatsAppPhone(person.phone);
+      const url = cleanPhone
+        ? `https://wa.me/${cleanPhone}?text=${encoded}`
+        : `https://wa.me/?text=${encoded}`;
+
+      window.open(url, '_blank');
+    }
+
+    function shareCurrentStatementWhatsApp() {
+      if (currentStatementPersonId) shareStatementWhatsApp(currentStatementPersonId);
+    }
+
+    function copyCurrentStatement() {
+      if (!currentStatementPersonId) return;
+      copyTextToClipboard(generateStatementText(currentStatementPersonId));
+    }
+
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ ملخص الحساب بنجاح');
+      } catch (err) {
+        showToast('تعذر النسخ إلى الحافظة');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // ---------------------------------------------------------------------
+    // الإعدادات والنسخ الاحتياطي (JSON)
+    // ---------------------------------------------------------------------
+    function openSettingsModal() {
+      document.getElementById('settings-modal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function exportBackupJSON() {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sijil-dafat-backup-${getTodayDateStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل النسخة الاحتياطية');
+    }
+
+    function handleImportBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          if (!parsed || !Array.isArray(parsed.people) || !Array.isArray(parsed.transactions)) {
+            showToast('ملف النسخة الاحتياطية غير صالح');
+            return;
+          }
+          openConfirmModal(
+            'استيراد نسخة احتياطية',
+            `سيتم استبدال البيانات الحالية بـ (${parsed.people.length}) حساب و(${parsed.transactions.length}) حركة. هل تريد المتابعة؟`,
+            () => {
+              state.people = parsed.people;
+              state.transactions = parsed.transactions;
+              if (Number(parsed.exchangeRate) > 0) state.exchangeRate = Number(parsed.exchangeRate);
+              saveData();
+              closeSettingsModal();
+              renderAll();
+              showToast('تم استعادة النسخة الاحتياطية بنجاح');
+            }
+          );
+        } catch (err) {
+          showToast('خطأ في قراءة ملف JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function confirmClearAllData() {
+      openConfirmModal(
+        'مسح جميع البيانات',
+        'هل أنت متأكد من مسح جميع الحسابات والحركات نهائياً؟ يُفضل تصدير نسخة احتياطية أولاً.',
+        () => {
+          state.people = [];
+          state.transactions = [];
+          saveData();
+          closeSettingsModal();
+          renderAll();
+          showToast('تم مسح جميع البيانات');
+        }
+      );
+    }
+
+    // ---------------------------------------------------------------------
+    // نافذة التأكيد المخصصة والإشعارات
+    // ---------------------------------------------------------------------
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      document.getElementById('confirm-modal').classList.add('hidden');
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
